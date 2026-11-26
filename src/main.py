@@ -1,4 +1,9 @@
-from endpoints import fetch_cookies, fetch_story_content_zip, fetch_library
+from endpoints import (
+    fetch_cookies,
+    fetch_story_content_zip,
+    fetch_library,
+    fetch_archive,
+)
 from epub_generator import EPUBGenerator
 from parser import fetch_image, fetch_tree_images, clean_tree
 from asyncio import run
@@ -32,10 +37,13 @@ async def main(
             print("Username or password incorrect.")
             exit()
         else:
-            raise(exception)
+            raise (exception)
 
     print("Fetching library")
-    stories = await fetch_library(username, cookies)
+    library_stories = await fetch_library(username, cookies)
+    print("Fetching Archive")
+    archive_stories = await fetch_archive(username, cookies)
+    stories = library_stories + archive_stories
     download_history_path = Path(output_directory / "download_history")
     if download_history_path.exists():
         file = open(download_history_path, "r")

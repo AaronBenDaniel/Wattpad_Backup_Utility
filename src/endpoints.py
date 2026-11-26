@@ -78,3 +78,22 @@ async def fetch_library(username: str, cookies: dict) -> list[Story]:
 
         return stories
 
+@backoff.on_exception(backoff.expo, ClientResponseError, max_time=15)
+async def fetch_archive(username: str, cookies: dict) -> list[Story]:
+    """List of stories in the users archive."""
+    async with ClientSession(headers=headers, cookies=cookies) as session:
+        nextUrl = f"https://www.wattpad.com/api/v3/users/{username}/archive?fields=stories(tags,id,title,createDate,modifyDate,language(name),description,completed,mature,url,isPaywalled,user(username,avatar,description),parts(id,title,deleted),cover,copyright),nextUrl&limit=20"
+        stories = []
+        while nextUrl:
+            async with session.get(nextUrl) as response:
+                response.raise_for_status()
+
+                data = await response.json()
+
+                nextUrl = data["nextUrl"] if "nextUrl" in data else None
+
+                for story in data["stories"]:
+                    stories.append(story)
+
+        return stories
+
