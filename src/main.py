@@ -46,21 +46,19 @@ async def main(
     stories = library_stories + archive_stories
     download_history_path = Path(output_directory / "download_history")
     if download_history_path.exists():
-        file = open(download_history_path, "r")
-        download_history = load(file)
+        with open(download_history_path, "r") as file:
+            download_history = load(file)
     else:
         download_history_path.parent.mkdir(parents=True, exist_ok=True)
-        file = open(download_history_path, "x")
         download_history = {}
 
     print("Downloading missing/outdated stories")
 
     try:
         for metadata in stories:
-
             if (
-                metadata["title"] in download_history
-                and download_history[metadata["title"]] == metadata["modifyDate"]
+                metadata["id"] in download_history
+                and download_history[metadata["id"]] == metadata["modifyDate"]
             ):
                 continue
 
@@ -70,7 +68,7 @@ async def main(
                 metadata["cover"].replace("-256-", "-512-")
             )  # Increase resolution
             if not cover_data:
-                raise HTTPException(status_code=422)
+                raise Exception(f"Failed to download cover of {metadata["title"]}")
 
             story_zip = await fetch_story_content_zip(metadata["id"], cookies)
             archive = ZipFile(story_zip, "r")
@@ -113,7 +111,7 @@ async def main(
             output.write(book.dump().getvalue())
             output.close()
 
-            download_history[metadata["title"]] = metadata["modifyDate"]
+            download_history[metadata["id"]] = metadata["modifyDate"]
     finally:
         with open(download_history_path, "w") as file:
             dump(download_history, file)
@@ -125,6 +123,6 @@ if __name__ == "__main__":
             environ.get("USERNAME"),
             environ.get("PASSWORD"),
             Path(environ.get("OUTPUT_DIRECTORY")),
-            environ.get("DOWNLOAD_IMAGES"),
+            environ.get("DOWNLOAD_IMAGES").strip().lower() in ("1", "true", "yes"),
         )
     )
